@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>신나는 한글교실</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Jua (아이들이 좋아하는 둥글둥글한 한글 폰트) & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #FFFDF7;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-jua {
+            font-family: 'Jua', sans-serif;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FEF3C7;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #F59E0B;
+            border-radius: 10px;
+        }
+        /* 버튼 입체 효과 */
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+        /* 마이크 녹음 애니메이션 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.85); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 0.3; }
+            100% { transform: scale(0.85); opacity: 0.8; }
+        }
+        .recording-pulse {
+            animation: pulse-ring 1.5s infinite ease-in-out;
+        }
+        /* 통통 튀는 애니메이션 */
+        @keyframes pop {
+            0% { transform: scale(0.9); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop {
+            animation: pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800">
+
+    <!-- 모바일 인앱 브라우저 안내 및 크롬 열기 배너 -->
+    <div id="inapp-banner" class="hidden bg-gray-900 text-white px-4 py-3 text-xs sm:text-sm flex items-center justify-between gap-3 z-50">
+        <div class="flex items-center gap-2">
+            <span class="text-lg">📢</span>
+            <span>원활한 <b>소리 재생 및 마이크</b> 사용을 위해 크롬(Chrome) 브라우저로 열어주세요!</span>
+        </div>
+        <button onclick="openInExternalBrowser()" class="flex-shrink-0 bg-amber-400 hover:bg-amber-500 text-gray-950 font-bold px-3 py-1.5 rounded-lg shadow">
+            크롬으로 열기
+        </button>
+    </div>
+
+    <!-- 상단 헤더 & 네비게이션 -->
+    <header class="bg-amber-400 shadow-md sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-col lg:flex-row items-center justify-between gap-3">
+            <div class="flex items-center justify-between w-full lg:w-auto gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-3xl">🐥</span>
+                    <h1 class="font-jua text-2xl sm:text-3xl text-amber-950 tracking-wide">신나는 한글교실</h1>
+                </div>
+
+                <!-- 선생님 목소리(TTS 엔진) 선택기 -->
+                <div class="flex items-center gap-1.5 bg-amber-300/80 border border-amber-500/40 px-2.5 py-1 rounded-xl">
+                    <i class="fa-solid fa-headset text-amber-900 text-sm"></i>
+                    <select id="voice-select" onchange="onVoiceChange()" title="선생님 목소리 선택" class="bg-transparent text-amber-950 font-bold text-xs sm:text-sm focus:outline-none max-w-[130px] sm:max-w-[170px] truncate cursor-pointer">
+                        <option value="">기본 한국어 음성</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- 메인 메뉴 탭 -->
+            <nav class="flex bg-amber-500/50 p-1.5 rounded-2xl gap-1 sm:gap-2 w-full lg:w-auto justify-center">
+                <button onclick="switchTab('consonant')" id="tab-consonant" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-xl font-jua text-lg sm:text-xl transition-all bg-white text-amber-600 shadow">
+                    1. 자음학습
+                </button>
+                <button onclick="switchTab('vowel')" id="tab-vowel" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-xl font-jua text-lg sm:text-xl transition-all text-amber-950 hover:bg-white/50">
+                    2. 모음학습
+                </button>
+                <button onclick="switchTab('combine')" id="tab-combine" class="tab-btn flex-1 lg:flex-none px-4 py-2 rounded-xl font-jua text-lg sm:text-xl transition-all text-amber-950 hover:bg-white/50">
+                    3. 자음모음
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 알림 메시지 박스 (alert 대체) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none transition-opacity duration-300 opacity-0">
+        <div id="toast-content" class="bg-gray-900/90 text-white px-6 py-3 rounded-full shadow-xl font-jua text-lg flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-amber-400"></i>
+            <span id="toast-text">알림 메시지</span>
+        </div>
+    </div>
+
+    <!-- 메인 컨텐츠 컨테이너 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6">
+
+        <!-- ========================================== -->
+        <!-- 1. 자음학습 섹션 -->
+        <!-- ========================================== -->
+        <section id="section-consonant" class="space-y-8">
+            <div class="bg-blue-50 border-2 border-blue-200 rounded-3xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-blue-800 flex items-center gap-2">
+                        <span class="bg-blue-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center text-lg">1</span>
+                        기본자음 익히기
+                    </h2>
+                    <span class="text-sm sm:text-base text-blue-600 font-bold bg-blue-100 px-3 py-1 rounded-full">카드를 눌러 소리를 들어보세요!</span>
+                </div>
+                <div id="basic-consonants-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-3 sm:gap-4">
+                    <!-- JS로 기본자음 카드 생성 -->
+                </div>
+            </div>
+
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-3xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-indigo-800 flex items-center gap-2">
+                        <span class="bg-indigo-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center text-lg">2</span>
+                        복합자음(쌍자음) 익히기
+                    </h2>
+                    <span class="text-sm sm:text-base text-indigo-600 font-bold bg-indigo-100 px-3 py-1 rounded-full">힘을 주어 소리 내어요!</span>
+                </div>
+                <div id="double-consonants-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
+                    <!-- JS로 복합자음 카드 생성 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. 모음학습 섹션 -->
+        <!-- ========================================== -->
+        <section id="section-vowel" class="space-y-8 hidden">
+            <div class="bg-rose-50 border-2 border-rose-200 rounded-3xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-rose-800 flex items-center gap-2">
+                        <span class="bg-rose-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center text-lg">1</span>
+                        기본모음 익히기
+                    </h2>
+                    <span class="text-sm sm:text-base text-rose-600 font-bold bg-rose-100 px-3 py-1 rounded-full">입 모양을 크게 하고 들어보세요!</span>
+                </div>
+                <div id="basic-vowels-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-3 sm:gap-4">
+                    <!-- JS로 기본모음 카드 생성 -->
+                </div>
+            </div>
+
+            <div class="bg-orange-50 border-2 border-orange-200 rounded-3xl p-5 sm:p-6 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-jua text-2xl sm:text-3xl text-orange-800 flex items-center gap-2">
+                        <span class="bg-orange-500 text-white w-8 h-8 rounded-full inline-flex items-center justify-center text-lg">2</span>
+                        복합모음 익히기
+                    </h2>
+                    <span class="text-sm sm:text-base text-orange-600 font-bold bg-orange-100 px-3 py-1 rounded-full">모음이 합쳐진 소리를 들어보세요!</span>
+                </div>
+                <div id="complex-vowels-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4">
+                    <!-- JS로 복합모음 카드 생성 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. 자음모음 조합 학습 섹션 -->
+        <!-- ========================================== -->
+        <section id="section-combine" class="hidden space-y-5">
+            
+            <!-- 상단 컨트롤 바: 흘려듣기 버튼들 -->
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">🎧</span>
+                    <span class="font-jua text-lg sm:text-xl text-emerald-900">연속 흘려듣기</span>
+                </div>
+                <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <button id="btn-stream-consonant" onclick="toggleStream('consonant')" class="btn-3d flex-1 sm:flex-none bg-blue-500 hover:bg-blue-600 text-white font-jua text-base sm:text-lg px-4 py-2 rounded-xl flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>자음으로 흘려듣기 (가,나,다...)</span>
+                    </button>
+                    <button id="btn-stream-vowel" onclick="toggleStream('vowel')" class="btn-3d flex-1 sm:flex-none bg-rose-500 hover:bg-rose-600 text-white font-jua text-base sm:text-lg px-4 py-2 rounded-xl flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i>
+                        <span>모음으로 흘려듣기 (가,갸,거...)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 자음 가로 배열 선택 영역 -->
+            <div class="bg-white border-2 border-blue-200 rounded-2xl p-3 shadow-sm">
+                <div class="text-xs font-bold text-blue-600 mb-2 flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-right"></i> 1단계: 자음을 선택하세요 (가로 배열)
+                </div>
+                <div id="combine-consonant-row" class="flex overflow-x-auto gap-2 pb-2">
+                    <!-- JS로 가로 자음 버튼 생성 -->
+                </div>
+            </div>
+
+            <!-- 메인 작업 영역: 세로 모음 배열 (좌측) + 중앙 글자 및 동작동사 카드 (우측/중앙) -->
+            <div class="grid grid-cols-12 gap-4 items-stretch">
+                
+                <!-- 모음 세로 배열 선택 영역 (좌측 3~4칸) -->
+                <div class="col-span-4 sm:col-span-3 md:col-span-2 bg-white border-2 border-rose-200 rounded-2xl p-2 sm:p-3 shadow-sm flex flex-col">
+                    <div class="text-xs font-bold text-rose-600 mb-2 text-center">
+                        2단계: 모음<br>(세로 배열)
+                    </div>
+                    <div id="combine-vowel-col" class="flex flex-col gap-2 overflow-y-auto max-h-[520px] pr-1">
+                        <!-- JS로 세로 모음 버튼 생성 -->
+                    </div>
+                </div>
+
+                <!-- 중앙 완성된 글자 & 동작동사 학습 보드 (우측 8~10칸) -->
+                <div class="col-span-8 sm:col-span-9 md:col-span-10 bg-white border-4 border-amber-300 rounded-3xl p-4 sm:p-6 shadow-md flex flex-col items-center justify-between">
+                    
+                    <!-- 1. 완성된 글자 표시 & 재생 버튼 -->
+                    <div class="flex flex-col items-center w-full border-b-2 border-dashed border-amber-200 pb-5">
+                        <div class="flex items-center gap-2 text-sm sm:text-base font-bold text-amber-700 mb-2 bg-amber-100 px-3 py-1 rounded-full">
+                            <span id="formula-c" class="text-blue-600 text-lg">ㄱ</span>
+                            <span>+</span>
+                            <span id="formula-v" class="text-rose-600 text-lg">ㅏ</span>
+                            <span>=</span>
+                            <span class="text-amber-900">완성된 글자</span>
+                        </div>
+
+                        <!-- 완성된 글자 박스 -->
+                        <div id="completed-char-box" onclick="playCharSound()" class="cursor-pointer w-32 h-32 sm:w-40 sm:h-40 bg-amber-50 border-4 border-amber-400 rounded-3xl flex items-center justify-center shadow-inner my-2 hover:bg-amber-100 transition-colors">
+                            <span id="completed-char" class="font-jua text-7xl sm:text-8xl text-gray-900">가</span>
+                        </div>
+
+                        <!-- 완성된 글자 아래 재생 버튼 -->
+                        <button onclick="playCharSound()" class="btn-3d mt-2 bg-amber-400 hover:bg-amber-500 text-amber-950 font-jua text-lg sm:text-xl px-6 py-2 rounded-full flex items-center gap-2">
+                            <i class="fa-solid fa-volume-high"></i>
+                            <span>글자 소리 듣기</span>
+                        </button>
+                    </div>
+
+                    <!-- 2. 동작동사 낱말 + 이미지 + 재생 버튼 + 음성인식 버튼 -->
+                    <div class="flex flex-col items-center w-full pt-5">
+                        <div class="text-xs sm:text-sm font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full mb-2">
+                            '<span id="verb-chosung-label">ㄱ</span>' 으로 시작하는 동작동사
+                        </div>
+
+                        <!-- 동작동사 낱말 출력 -->
+                        <h3 id="action-verb-word" class="font-jua text-4xl sm:text-5xl text-emerald-700 tracking-wider my-1">
+                            가다
+                        </h3>
+
+                        <!-- 동작동사 이미지 출력 -->
+                        <div class="w-44 h-36 sm:w-56 sm:h-44 bg-gray-50 border-2 border-gray-200 rounded-2xl overflow-hidden my-3 flex items-center justify-center relative shadow-sm">
+                            <img id="action-verb-img" src="" alt="동작동사 그림" class="w-full h-full object-cover">
+                            <div id="action-verb-emoji" class="hidden text-6xl sm:text-7xl">🚶</div>
+                        </div>
+
+                        <!-- 동작동사 이미지 아래 재생 버튼 & 음성인식 버튼 -->
+                        <div class="flex flex-wrap items-center justify-center gap-3 mt-2 w-full">
+                            <!-- 동작동사 소리 재생 버튼 -->
+                            <button onclick="playVerbSound()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-jua text-lg sm:text-xl px-6 py-3 rounded-2xl flex items-center gap-2">
+                                <i class="fa-solid fa-volume-high"></i>
+                                <span>낱말 듣기</span>
+                            </button>
+
+                            <!-- 음성인식(마이크) 버튼 -->
+                            <button id="btn-mic" onclick="startSpeechRecognition()" class="btn-3d bg-purple-500 hover:bg-purple-600 text-white font-jua text-lg sm:text-xl px-6 py-3 rounded-2xl flex items-center gap-2 relative">
+                                <i id="mic-icon" class="fa-solid fa-microphone"></i>
+                                <span id="mic-text">따라 말하기</span>
+                            </button>
+                        </div>
+
+                        <!-- 음성인식 결과 피드백 창 -->
+                        <div id="speech-result-box" class="mt-4 w-full max-w-md bg-purple-50 border-2 border-purple-200 rounded-2xl p-3 text-center hidden">
+                            <p id="speech-status" class="text-sm font-bold text-purple-700">마이크에 대고 또박또박 읽어보세요!</p>
+                            <p id="speech-transcript" class="font-jua text-xl text-gray-800 mt-1"></p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 자바스크립트 로직 -->
+    <script>
+        // ==========================================
+        // 1. 한글 자음/모음 및 동작동사 데이터 정의
+        // ==========================================
+        const BASIC_CONSONANTS = [
+            { char: 'ㄱ', sound: '그', name: '기역' },
+            { char: 'ㄴ', sound: '느', name: '니은' },
+            { char: 'ㄷ', sound: '드', name: '디귿' },
+            { char: 'ㄹ', sound: '르', name: '리을' },
+            { char: 'ㅁ', sound: '므', name: '미음' },
+            { char: 'ㅂ', sound: '브', name: '비읍' },
+            { char: 'ㅅ', sound: '스', name: '시옷' },
+            { char: 'ㅇ', sound: '으', name: '이응' },
+            { char: 'ㅈ', sound: '즈', name: '지읒' },
+            { char: 'ㅊ', sound: '츠', name: '치읓' },
+            { char: 'ㅋ', sound: '크', name: '키읔' },
+            { char: 'ㅌ', sound: '트', name: '티읕' },
+            { char: 'ㅍ', sound: '프', name: '피읖' },
+            { char: 'ㅎ', sound: '흐', name: '히읗' }
+        ];
+
+        const DOUBLE_CONSONANTS = [
+            { char: 'ㄲ', sound: '끄', name: '쌍기역' },
+            { char: 'ㄸ', sound: '뜨', name: '쌍디귿' },
+            { char: 'ㅃ', sound: '쁘', name: '쌍비읍' },
+            { char: 'ㅆ', sound: '쓰', name: '쌍시옷' },
+            { char: 'ㅉ', sound: '쯔', name: '쌍지읒' }
+        ];
+
+        const BASIC_VOWELS = [
+            { char: 'ㅏ', sound: '아' },
+            { char: 'ㅑ', sound: '야' },
+            { char: 'ㅓ', sound: '어' },
+            { char: 'ㅕ', sound: '여' },
+            { char: 'ㅗ', sound: '오' },
+            { char: 'ㅛ', sound: '요' },
+            { char: 'ㅜ', sound: '우' },
+            { char: 'ㅠ', sound: '유' },
+            { char: 'ㅡ', sound: '으' },
+            { char: 'ㅣ', sound: '이' }
+        ];
+
+        const COMPLEX_VOWELS = [
+            { char: 'ㅐ', sound: '애' },
+            { char: 'ㅒ', sound: '얘' },
+            { char: 'ㅔ', sound: '에' },
+            { char: 'ㅖ', sound: '예' },
+            { char: 'ㅘ', sound: '와' },
+            { char: 'ㅙ', sound: '왜' },
+            { char: 'ㅚ', sound: '외' },
+            { char: 'ㅝ', sound: '워' },
+            { char: 'ㅞ', sound: '웨' },
+            { char: 'ㅟ', sound: '위' },
+            { char: 'ㅢ', sound: '의' }
+        ];
+
+        // 유니코드 조합용 표준 초성/중성 테이블
+        const CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+        const JUNGSUNG_LIST = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+
+        // 학습 배열 순서 (기본 -> 복합)
+        const ALL_CONSONANTS_ORDER = [
+            'ㄱ','ㄴ','ㄷ','ㄹ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ',
+            'ㄲ','ㄸ','ㅃ','ㅆ','ㅉ'
+        ];
+        const ALL_VOWELS_ORDER = [
+            'ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ',
+            'ㅐ','ㅒ','ㅔ','ㅖ','ㅘ','ㅙ','ㅚ','ㅝ','ㅞ','ㅟ','ㅢ'
+        ];
+
+        // 초성별 대표 동작동사 데이터
+        const ACTION_VERBS_BY_CHOSUNG = {
+            'ㄱ': { word: '걷다', emoji: '🚶', color: 'DBEAFE', textCol: '1E40AF' },
+            'ㄲ': { word: '꾸미다', emoji: '🎨', color: 'E0E7FF', textCol: '3730A3' },
+            'ㄴ': { word: '날다', emoji: '🕊️', color: 'FEF3C7', textCol: '92400E' },
+            'ㄷ': { word: '달리다', emoji: '🏃', color: 'FEE2E2', textCol: '991B1B' },
+            'ㄸ': { word: '뛰다', emoji: '🦘', color: 'FFEDD5', textCol: '9A3412' },
+            'ㄹ': { word: '리듬타다', emoji: '🎵', color: 'FCE7F3', textCol: '9D174D' },
+            'ㅁ': { word: '먹다', emoji: '🍚', color: 'DCFCE7', textCol: '166534' },
+            'ㅂ': { word: '보다', emoji: '👀', color: 'E0F2FE', textCol: '075985' },
+            'ㅃ': { word: '빨래하다', emoji: '👕', color: 'F3E8FF', textCol: '6B21A8' },
+            'ㅅ': { word: '서다', emoji: '🧍', color: 'FEF9C3', textCol: '854D0E' },
+            'ㅆ': { word: '쓰다', emoji: '✍️', color: 'CCFBF1', textCol: '115E59' },
+            'ㅇ': { word: '웃다', emoji: '😄', color: 'FEF3C7', textCol: 'B45309' },
+            'ㅈ': { word: '자다', emoji: '😴', color: 'E0E7FF', textCol: '3730A3' },
+            'ㅉ': { word: '찍다', emoji: '📸', color: 'FCE7F3', textCol: '9D174D' },
+            'ㅊ': { word: '춤추다', emoji: '💃', color: 'FFE4E6', textCol: '9F1239' },
+            'ㅋ': { word: '키우다', emoji: '🌱', color: 'DCFCE7', textCol: '15803D' },
+            'ㅌ': { word: '타다', emoji: '🚲', color: 'DBEAFE', textCol: '1D4ED8' },
+            'ㅍ': { word: '펴다', emoji: '📖', color: 'F3E8FF', textCol: '7E22CE' },
+            'ㅎ': { word: '헤엄치다', emoji: '🏊', color: 'CFFAFE', textCol: '0E7490' }
+        };
+
+        // ==========================================
+        // 2. 앱 전역 상태 변수
+        // ==========================================
+        let selectedConsonant = 'ㄱ';
+        let selectedVowel = 'ㅏ';
+        let streamInterval = null;
+        let currentStreamMode = null;
+        let isRecognizing = false;
+
+        // ==========================================
+        // 3. 고명료도 음성 출력(TTS) 엔진 (Web Speech API)
+        // ==========================================
+        let selectedVoiceURI = '';
+
+        // 고품질 한국어 음성 우선순위 정렬 및 드롭다운 채우기
+        function loadAndPopulateVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            const koVoices = voices.filter(v => v.lang.toLowerCase().includes('ko'));
+
+            if (koVoices.length === 0) return;
+
+            // 발음 퀄리티가 높은 음성(Google, Natural, SunHi, Yuna 등) 우선 정렬
+            const priorityKeywords = ['natural', 'online', 'google', 'sunhi', 'yuna', 'heami', 'sora'];
+            koVoices.sort((a, b) => {
+                const nameA = a.name.toLowerCase();
+                const nameB = b.name.toLowerCase();
+                const scoreA = priorityKeywords.findIndex(k => nameA.includes(k));
+                const scoreB = priorityKeywords.findIndex(k => nameB.includes(k));
+                const rankA = scoreA === -1 ? 99 : scoreA;
+                const rankB = scoreB === -1 ? 99 : scoreB;
+                return rankA - rankB;
+            });
+
+            const selectEl = document.getElementById('voice-select');
+            if (!selectEl) return;
+
+            const prevValue = selectedVoiceURI || selectEl.value;
+            selectEl.innerHTML = '';
+
+            koVoices.forEach((voice, idx) => {
+                const opt = document.createElement('option');
+                opt.value = voice.voiceURI;
+                // 불필요한 긴 괄호 텍스트 정리하여 깔끔하게 표시
+                let cleanName = voice.name
+                    .replace(/Microsoft |Google |Apple /g, '')
+                    .replace(/\(Korean.*?\)|\(한국어.*?\)/gi, '')
+                    .trim();
+                opt.textContent = idx === 0 ? `⭐ ${cleanName}` : cleanName;
+                selectEl.appendChild(opt);
+            });
+
+            if (prevValue && koVoices.some(v => v.voiceURI === prevValue)) {
+                selectEl.value = prevValue;
+                selectedVoiceURI = prevValue;
+            } else {
+                selectedVoiceURI = koVoices[0].voiceURI;
+                selectEl.value = selectedVoiceURI;
+            }
+        }
+
+        function onVoiceChange() {
+            const selectEl = document.getElementById('voice-select');
+            selectedVoiceURI = selectEl.value;
+            speakKorean('안녕하세요! 신나는 한글교실입니다.', 'word');
+        }
+
+        /**
+         * 한글 발음 명료도 극대화 함수
+         * @param {string} text - 읽을 텍스트
+         * @param {'phonics'|'syllable'|'word'} type - 발음 유형
+         */
+        function speakKorean(text, type = 'word') {
+            if (!('speechSynthesis' in window)) {
+                showToast('이 브라우저는 음성 재생을 지원하지 않아요.');
+                return;
+            }
+
+            // 이전 음성 즉시 중단 및 큐 초기화
+            window.speechSynthesis.cancel();
+
+            // 단음절(자음 음가, 모음, 조합 글자) 발음 뭉개짐 방지 전처리
+            let speechText = text.trim();
+            let rate = 0.88;
+            let pitch = 1.05;
+
+            if (type === 'phonics' || type === 'syllable') {
+                // 한 글자만 읽을 때 초성이 잘리거나 흐려지는 현상을 막기 위해 마침표를 붙여 명확한 종결 발음 유도
+                speechText = `${speechText}.`;
+                rate = 0.82;
+            } else {
+                // 동작동사 및 문장은 자연스럽고 또박또박한 속도로 재생
+                rate = 0.90;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(speechText);
+            utterance.lang = 'ko-KR';
+            utterance.rate = rate;
+            utterance.pitch = pitch;
+            utterance.volume = 1.0;
+
+            const voices = window.speechSynthesis.getVoices();
+            const chosenVoice = voices.find(v => v.voiceURI === selectedVoiceURI) 
+                             || voices.find(v => v.lang.toLowerCase().includes('ko'));
+            if (chosenVoice) {
+                utterance.voice = chosenVoice;
+            }
+
+            // Chrome/Edge에서 cancel() 직후 speak() 호출 시 첫 음절이 씹히는 버그 방지용 미세 지연
+            setTimeout(() => {
+                window.speechSynthesis.speak(utterance);
+            }, 40);
+        }
+
+        // 음성 목록 비동기 로드 대응
+        if ('speechSynthesis' in window) {
+            loadAndPopulateVoices();
+            window.speechSynthesis.onvoiceschanged = loadAndPopulateVoices;
+        }
+
+        // 토스트 알림 함수
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-text');
+            text.innerText = msg;
+            box.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        // ==========================================
+        // 4. 한글 조합 유틸리티
+        // ==========================================
+        function composeHangul(choChar, jungChar) {
+            const choIdx = CHOSUNG_LIST.indexOf(choChar);
+            const jungIdx = JUNGSUNG_LIST.indexOf(jungChar);
+            if (choIdx === -1 || jungIdx === -1) return choChar + jungChar;
+            // 유니코드 한글 조합 공식: 0xAC00 + (초성 * 21 + 중성) * 28
+            const code = 0xAC00 + (choIdx * 21 + jungIdx) * 28;
+            return String.fromCharCode(code);
+        }
+
+        // ==========================================
+        // 5. UI 렌더링 및 초기화
+        // ==========================================
+        // 모바일 인앱 브라우저 감지 및 크롬(Chrome) 자동 전환 처리
+        function checkAndRedirectInAppBrowser() {
+            const ua = navigator.userAgent.toLowerCase();
+            // 카카오톡, 네이버, 라인, 인스타그램, 페이스북, 삼성/일반 웹뷰 등 인앱 브라우저 패턴
+            const isInApp = /kakaotalk|naver|line|instagram|fbav|fban|band|daum|everytime|wv/.test(ua);
+            const isAndroid = /android/.test(ua);
+            const isIOS = /iphone|ipad|ipod/.test(ua);
+
+            if (!isInApp) return;
+
+            // 상단 안내 배너 표시 (자동 전환이 지연되거나 iOS인 경우 대비)
+            const banner = document.getElementById('inapp-banner');
+            if (banner) banner.classList.remove('hidden');
+
+            // 안드로이드의 경우 Intent URL을 통해 자동으로 크롬 브라우저 호출
+            if (isAndroid) {
+                openInExternalBrowser();
+            }
+        }
+
+        function openInExternalBrowser() {
+            const currentUrl = window.location.href;
+            const ua = navigator.userAgent.toLowerCase();
+
+            if (/android/.test(ua)) {
+                // http:// 또는 https:// 프로토콜 제거 후 Chrome 패키지 Intent 실행
+                const cleanUrl = currentUrl.replace(/^https?:\/\//, '');
+                const scheme = currentUrl.startsWith('https') ? 'https' : 'http';
+                const intentUrl = `intent://${cleanUrl}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+                window.location.href = intentUrl;
+            } else {
+                // iOS(아이폰/아이패드)는 보안상 강제 앱 전환이 불가하므로 주소 복사 후 안내
+                const tempInput = document.createElement('input');
+                tempInput.value = currentUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('주소가 복사되었어요! 크롬이나 사파리 주소창에 붙여넣어 열어주세요.');
+            }
+        }
+
+        window.onload = function() {
+            checkAndRedirectInAppBrowser();
+            loadAndPopulateVoices();
+            renderConsonantTab();
+            renderVowelTab();
+            renderCombineTabControls();
+            updateCombineDisplay(false); // 초기 화면 로드 시 자동 음성 방지
+        };
+
+        // 탭 전환 함수
+        function switchTab(tabName) {
+            stopStream(); // 다른 탭 이동 시 흘려듣기 중지
+
+            // 모든 섹션 숨기기
+            ['consonant', 'vowel', 'combine'].forEach(name => {
+                document.getElementById(`section-${name}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${name}`);
+                btn.classList.remove('bg-white', 'text-amber-600', 'shadow');
+                btn.classList.add('text-amber-950', 'hover:bg-white/50');
+            });
+
+            // 선택된 섹션 보이기
+            document.getElementById(`section-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-white', 'text-amber-600', 'shadow');
+            activeBtn.classList.remove('text-amber-950', 'hover:bg-white/50');
+        }
+
+        // 1. 자음학습 카드 렌더링
+        function renderConsonantTab() {
+            const basicGrid = document.getElementById('basic-consonants-grid');
+            const doubleGrid = document.getElementById('double-consonants-grid');
+
+            BASIC_CONSONANTS.forEach(item => {
+                basicGrid.appendChild(createPhonicsCard(item.char, item.sound, item.name, 'blue'));
+            });
+
+            DOUBLE_CONSONANTS.forEach(item => {
+                doubleGrid.appendChild(createPhonicsCard(item.char, item.sound, item.name, 'indigo'));
+            });
+        }
+
+        // 2. 모음학습 카드 렌더링
+        function renderVowelTab() {
+            const basicGrid = document.getElementById('basic-vowels-grid');
+            const complexGrid = document.getElementById('complex-vowels-grid');
+
+            BASIC_VOWELS.forEach(item => {
+                basicGrid.appendChild(createPhonicsCard(item.char, item.sound, '', 'rose'));
+            });
+
+            COMPLEX_VOWELS.forEach(item => {
+                complexGrid.appendChild(createPhonicsCard(item.char, item.sound, '', 'orange'));
+            });
+        }
+
+        // 자음/모음 학습용 카드 생성 헬퍼
+        function createPhonicsCard(char, sound, subLabel, colorTheme) {
+            const btn = document.createElement('button');
+            btn.className = `btn-3d bg-white border-2 border-${colorTheme}-200 hover:border-${colorTheme}-400 hover:bg-${colorTheme}-50 rounded-2xl p-4 flex flex-col items-center justify-center gap-1 transition-all`;
+            
+            btn.innerHTML = `
+                <span class="font-jua text-4xl sm:text-5xl text-gray-800">${char}</span>
+                <div class="flex items-center gap-1 text-${colorTheme}-600 font-bold text-sm sm:text-base mt-1 bg-${colorTheme}-100 px-2.5 py-0.5 rounded-full">
+                    <i class="fa-solid fa-volume-high text-xs"></i>
+                    <span>${sound}</span>
+                </div>
+                ${subLabel ? `<span class="text-xs text-gray-400 font-medium">${subLabel}</span>` : ''}
+            `;
+
+            btn.onclick = () => {
+                btn.classList.remove('animate-pop');
+                void btn.offsetWidth; // 리플로우 트리거
+                btn.classList.add('animate-pop');
+                speakKorean(sound, 'phonics');
+            };
+            return btn;
+        }
+
+        // 3. 자음모음 조합 탭 가로(자음) & 세로(모음) 버튼 렌더링
+        function renderCombineTabControls() {
+            const cRow = document.getElementById('combine-consonant-row');
+            const vCol = document.getElementById('combine-vowel-col');
+
+            cRow.innerHTML = '';
+            ALL_CONSONANTS_ORDER.forEach(c => {
+                const btn = document.createElement('button');
+                btn.id = `btn-cho-${c}`;
+                btn.innerText = c;
+                btn.className = `btn-3d flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 transition-all`;
+                btn.onclick = () => {
+                    stopStream();
+                    selectedConsonant = c;
+                    updateCombineDisplay(true);
+                };
+                cRow.appendChild(btn);
+            });
+
+            vCol.innerHTML = '';
+            ALL_VOWELS_ORDER.forEach(v => {
+                const btn = document.createElement('button');
+                btn.id = `btn-jung-${v}`;
+                btn.innerText = v;
+                btn.className = `btn-3d w-full py-2.5 sm:py-3 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 transition-all`;
+                btn.onclick = () => {
+                    stopStream();
+                    selectedVowel = v;
+                    updateCombineDisplay(true);
+                };
+                vCol.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // 6. 글자 완성 및 화면 업데이트
+        // ==========================================
+        function updateCombineDisplay(shouldSpeak = true) {
+            // 버튼 하이라이트 갱신
+            ALL_CONSONANTS_ORDER.forEach(c => {
+                const btn = document.getElementById(`btn-cho-${c}`);
+                if (c === selectedConsonant) {
+                    btn.className = 'btn-3d flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 bg-blue-500 text-white border-blue-600 scale-105';
+                } else {
+                    btn.className = 'btn-3d flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 bg-blue-50 text-blue-900 border-blue-200 hover:bg-blue-100';
+                }
+            });
+
+            ALL_VOWELS_ORDER.forEach(v => {
+                const btn = document.getElementById(`btn-jung-${v}`);
+                if (v === selectedVowel) {
+                    btn.className = 'btn-3d w-full py-2.5 sm:py-3 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 bg-rose-500 text-white border-rose-600';
+                } else {
+                    btn.className = 'btn-3d w-full py-2.5 sm:py-3 rounded-xl font-jua text-2xl sm:text-3xl flex items-center justify-center border-2 bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100';
+                }
+            });
+
+            // 글자 조합
+            const completedChar = composeHangul(selectedConsonant, selectedVowel);
+
+            // 수식 및 완성 글자 DOM 업데이트
+            document.getElementById('formula-c').innerText = selectedConsonant;
+            document.getElementById('formula-v').innerText = selectedVowel;
+            
+            const charEl = document.getElementById('completed-char');
+            charEl.innerText = completedChar;
+            
+            const charBox = document.getElementById('completed-char-box');
+            charBox.classList.remove('animate-pop');
+            void charBox.offsetWidth;
+            charBox.classList.add('animate-pop');
+
+            // 동작동사 데이터 업데이트 (초성 기준)
+            const verbData = ACTION_VERBS_BY_CHOSUNG[selectedConsonant] || ACTION_VERBS_BY_CHOSUNG['ㄱ'];
+            document.getElementById('verb-chosung-label').innerText = selectedConsonant;
+            document.getElementById('action-verb-word').innerText = verbData.word;
+
+            // 동작동사 이미지 업데이트 (placehold.co + 이모지 폴백)
+            const imgEl = document.getElementById('action-verb-img');
+            const emojiEl = document.getElementById('action-verb-emoji');
+            
+            imgEl.classList.remove('hidden');
+            emojiEl.classList.add('hidden');
+            emojiEl.innerText = verbData.emoji;
+
+            // 깔끔한 일러스트 느낌의 플레이스홀더 이미지 URL
+            const encodedText = encodeURIComponent(`${verbData.emoji} ${verbData.word}`);
+            imgEl.src = `https://placehold.co/400x300/${verbData.color}/${verbData.textCol}?text=${encodedText}`;
+            imgEl.onerror = function() {
+                imgEl.classList.add('hidden');
+                emojiEl.classList.remove('hidden');
+            };
+
+            // 음성인식 결과창 초기화
+            document.getElementById('speech-result-box').classList.add('hidden');
+
+            // 완성된 글자 음 재생
+            if (shouldSpeak) {
+                speakKorean(completedChar, 'syllable');
+            }
+        }
+
+        // 완성된 글자 다시 듣기
+        function playCharSound() {
+            const char = document.getElementById('completed-char').innerText;
+            const box = document.getElementById('completed-char-box');
+            box.classList.remove('animate-pop');
+            void box.offsetWidth;
+            box.classList.add('animate-pop');
+            speakKorean(char, 'syllable');
+        }
+
+        // 동작동사 낱말 다시 듣기
+        function playVerbSound() {
+            const verb = document.getElementById('action-verb-word').innerText;
+            speakKorean(verb, 'word');
+        }
+
+        // ==========================================
+        // 7. 흘려듣기 기능 (자음 중심 / 모음 중심 연속 재생)
+        // ==========================================
+        function toggleStream(mode) {
+            if (currentStreamMode === mode) {
+                stopStream();
+                return;
+            }
+            stopStream();
+            currentStreamMode = mode;
+
+            const btnC = document.getElementById('btn-stream-consonant');
+            const btnV = document.getElementById('btn-stream-vowel');
+
+            if (mode === 'consonant') {
+                btnC.innerHTML = `<i class="fa-solid fa-stop"></i> <span>흘려듣기 멈춤</span>`;
+                btnC.classList.replace('bg-blue-500', 'bg-red-500');
+                btnC.classList.replace('hover:bg-blue-600', 'hover:bg-red-600');
+                
+                let idx = ALL_CONSONANTS_ORDER.indexOf(selectedConsonant);
+                if (idx === -1) idx = 0;
+
+                const playStep = () => {
+                    selectedConsonant = ALL_CONSONANTS_ORDER[idx];
+                    // 가로 스크롤 자동 이동
+                    const activeEl = document.getElementById(`btn-cho-${selectedConsonant}`);
+                    if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    
+                    updateCombineDisplay(true);
+                    idx = (idx + 1) % ALL_CONSONANTS_ORDER.length;
+                };
+
+                playStep();
+                streamInterval = setInterval(playStep, 1400);
+
+            } else if (mode === 'vowel') {
+                btnV.innerHTML = `<i class="fa-solid fa-stop"></i> <span>흘려듣기 멈춤</span>`;
+                btnV.classList.replace('bg-rose-500', 'bg-red-500');
+                btnV.classList.replace('hover:bg-rose-600', 'hover:bg-red-600');
+
+                let idx = ALL_VOWELS_ORDER.indexOf(selectedVowel);
+                if (idx === -1) idx = 0;
+
+                const playStep = () => {
+                    selectedVowel = ALL_VOWELS_ORDER[idx];
+                    // 세로 스크롤 자동 이동
+                    const activeEl = document.getElementById(`btn-jung-${selectedVowel}`);
+                    if (activeEl) activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                    updateCombineDisplay(true);
+                    idx = (idx + 1) % ALL_VOWELS_ORDER.length;
+                };
+
+                playStep();
+                streamInterval = setInterval(playStep, 1400);
+            }
+        }
+
+        function stopStream() {
+            if (streamInterval) {
+                clearInterval(streamInterval);
+                streamInterval = null;
+            }
+            currentStreamMode = null;
+
+            const btnC = document.getElementById('btn-stream-consonant');
+            const btnV = document.getElementById('btn-stream-vowel');
+
+            btnC.innerHTML = `<i class="fa-solid fa-play"></i> <span>자음으로 흘려듣기 (가,나,다...)</span>`;
+            btnC.classList.replace('bg-red-500', 'bg-blue-500');
+            btnC.classList.replace('hover:bg-red-600', 'hover:bg-blue-600');
+
+            btnV.innerHTML = `<i class="fa-solid fa-play"></i> <span>모음으로 흘려듣기 (가,갸,거...)</span>`;
+            btnV.classList.replace('bg-red-500', 'bg-rose-500');
+            btnV.classList.replace('hover:bg-red-600', 'hover:bg-rose-600');
+        }
+
+        // ==========================================
+        // 8. 음성인식 기능 (동작동사 발음 확인)
+        // ==========================================
+        function startSpeechRecognition() {
+            stopStream();
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('이 브라우저에서는 음성인식(마이크) 기능을 지원하지 않아요. 크롬 브라우저를 권장합니다!');
+                return;
+            }
+
+            if (isRecognizing) return;
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'ko-KR';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            const targetVerb = document.getElementById('action-verb-word').innerText.trim();
+            const micBtn = document.getElementById('btn-mic');
+            const micText = document.getElementById('mic-text');
+            const resultBox = document.getElementById('speech-result-box');
+            const statusEl = document.getElementById('speech-status');
+            const transcriptEl = document.getElementById('speech-transcript');
+
+            recognition.onstart = () => {
+                isRecognizing = true;
+                micBtn.classList.replace('bg-purple-500', 'bg-red-500');
+                micBtn.classList.add('recording-pulse');
+                micText.innerText = '듣고 있어요...';
+                
+                resultBox.classList.remove('hidden');
+                statusEl.innerText = `🎙️ "${targetVerb}" 라고 크게 말해보세요!`;
+                statusEl.className = 'text-sm font-bold text-purple-700';
+                transcriptEl.innerText = '';
+            };
+
+            recognition.onresult = (event) => {
+                const spokenText = event.results[0][0].transcript.trim();
+                // 공백 및 마침표 제거 후 비교
+                const cleanSpoken = spokenText.replace(/[\s.?!]/g, '');
+                const cleanTarget = targetVerb.replace(/[\s.?!]/g, '');
+
+                if (cleanSpoken === cleanTarget || cleanSpoken.includes(cleanTarget)) {
+                    statusEl.innerText = '🎉 참 잘했어요! 정확하게 읽었어요!';
+                    statusEl.className = 'text-base font-bold text-emerald-600';
+                    transcriptEl.innerText = `내가 말한 소리: "${spokenText}"`;
+                    speakKorean('참 잘했어요!');
+                } else {
+                    statusEl.innerText = '💪 조금 아쉬워요! 다시 한 번 읽어볼까요?';
+                    statusEl.className = 'text-base font-bold text-orange-600';
+                    transcriptEl.innerText = `들린 소리: "${spokenText}" (정답: ${targetVerb})`;
+                    speakKorean('다시 한 번 읽어볼까요?');
+                }
+            };
+
+            recognition.onerror = (event) => {
+                statusEl.innerText = '⚠️ 소리가 잘 들리지 않았어요. 마이크 권한을 확인하고 다시 눌러주세요.';
+                statusEl.className = 'text-sm font-bold text-red-600';
+                transcriptEl.innerText = '';
+            };
+
+            recognition.onend = () => {
+                isRecognizing = false;
+                micBtn.classList.replace('bg-red-500', 'bg-purple-500');
+                micBtn.classList.remove('recording-pulse');
+                micText.innerText = '따라 말하기';
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {
+                isRecognizing = false;
+                showToast('마이크를 시작할 수 없습니다.');
+            }
+        }
+    </script>
+</body>
+</html>
